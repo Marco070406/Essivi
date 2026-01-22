@@ -1,0 +1,3 @@
+{
+  "/api/integrations/sms/route": "app/api/integrations/sms/route.js"
+}

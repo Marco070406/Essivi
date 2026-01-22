@@ -1,0 +1,79 @@
+{
+  "auth": {
+    "agent_login": {
+      "url": "POST /api/v1/auth/login",
+      "body": {
+        "email": "mamadou@essivi.com",
+        "password": "password123"
+      }
+    },
+    "client_login": {
+      "url": "POST /api/v1/auth/client-login",
+      "body": {
+        "phone": "+221771000001",
+        "pin": "1234"
+      }
+    }
+  },
+  "agents": {
+    "list": {
+      "url": "GET /api/v1/agents",
+      "headers": {
+        "Authorization": "Bearer {access_token}"
+      }
+    },
+    "create": {
+      "url": "POST /api/v1/agents",
+      "body": {
+        "name": "Mamadou Diallo",
+        "email": "mamadou@essivi.com",
+        "phone": "+221771000001",
+        "password": "password123",
+        "tricycle_id": "TRC-001"
+      }
+    },
+    "get": {
+      "url": "GET /api/v1/agents/1",
+      "headers": {
+        "Authorization": "Bearer {access_token}"
+      }
+    }
+  },
+  "deliveries": {
+    "create": {
+      "url": "POST /api/v1/deliveries",
+      "body": {
+        "agent_id": 1,
+        "client_id": 1,
+        "amount": 15500,
+        "latitude": 14.6928,
+        "longitude": -17.0467,
+        "notes": "Livraison complétée"
+      }
+    },
+    "list": {
+      "url": "GET /api/v1/deliveries?agent_id=1&status=completed",
+      "headers": {
+        "Authorization": "Bearer {access_token}"
+      }
+    }
+  },
+  "orders": {
+    "create": {
+      "url": "POST /api/v1/orders",
+      "body": {
+        "client_id": 1,
+        "items": [{ "product": "Vitale", "quantity": 50, "price": 5000 }],
+        "total_amount": 250000,
+        "delivery_date": "2025-12-10T14:00:00",
+        "notes": "Commande standard"
+      }
+    },
+    "update": {
+      "url": "PATCH /api/v1/orders/1",
+      "body": {
+        "status": "completed"
+      }
+    }
+  }
+}

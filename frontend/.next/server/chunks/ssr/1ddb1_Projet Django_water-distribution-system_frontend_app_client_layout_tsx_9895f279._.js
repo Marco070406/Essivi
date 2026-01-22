@@ -1,0 +1,3 @@
+module.exports=[7201,a=>{"use strict";var b=a.i(98872),c=a.i(4105);function d({children:a}){return(0,b.jsx)("html",{lang:"fr",children:(0,b.jsxs)("body",{className:"font-sans antialiased",children:[a,(0,b.jsx)(c.Analytics,{})]})})}a.s(["default",()=>d,"metadata",0,{title:"ESSIVI Client - Commandes d'Eau",description:"Application client ESSIVI pour commander de l'eau potable",viewport:{width:"device-width",initialScale:1,maximumScale:1,userScalable:!1}}])}];
+
+//# sourceMappingURL=1ddb1_Projet%20Django_water-distribution-system_frontend_app_client_layout_tsx_9895f279._.js.map
