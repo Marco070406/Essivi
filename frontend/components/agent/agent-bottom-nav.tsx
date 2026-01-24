@@ -26,7 +26,7 @@ export function AgentBottomNav() {
             href={item.href}
             className={cn(
               "flex flex-col items-center justify-center w-full h-full gap-1.5 text-xs font-medium transition-colors duration-200 relative",
-              isActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground",
+              isActive ? "text-primary bg-muted" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {/* Active indicator */}

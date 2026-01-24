@@ -1,0 +1,3 @@
+module.exports=[87174,(a,b,c)=>{let{createClientModuleProxy:d}=a.r(9995);a.n(d("[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/node_modules/next/dist/client/components/builtin/global-error.js <module evaluation>"))},63503,(a,b,c)=>{let{createClientModuleProxy:d}=a.r(9995);a.n(d("[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/node_modules/next/dist/client/components/builtin/global-error.js"))},27281,a=>{"use strict";a.i(87174);var b=a.i(63503);a.n(b)}];
+
+//# sourceMappingURL=5ecf1_next_dist_client_components_builtin_global-error_3ccc9526.js.map

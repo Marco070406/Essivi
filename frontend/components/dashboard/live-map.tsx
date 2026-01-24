@@ -2,31 +2,38 @@
 
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { apiClient } from "@/lib/api-client"
+import { useGPS } from "@/hooks/use-api"
+import { useAuth } from "@/components/auth-provider"
+import dynamic from "next/dynamic"
+
+// Dynamically import the map component with no SSR
+const LiveMapClient = dynamic(() => import("./live-map.client"), {
+  ssr: false,
+  loading: () => <div className="h-[400px] w-full bg-muted animate-pulse flex items-center justify-center">Chargement de la carte...</div>
+})
 
 export function LiveMap() {
-  const [agents, setAgents] = useState([])
+  const [agents, setAgents] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    const fetchAgents = async () => {
-      try {
-        const response = await fetch("/api/v1/gps/map", {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-          },
-        })
-        const data = await response.json()
-        setAgents(data)
-      } catch (error) {
-        console.error("Error fetching agents:", error)
-      } finally {
-        setLoading(false)
-      }
+  const fetchGPSPositions = async () => {
+    try {
+      const positions = await apiClient.getLiveGPSPositions()
+      setAgents(positions)
+      setLoading(false)
+    } catch (error) {
+      console.error('Error fetching GPS positions:', error)
+      setLoading(false)
     }
+  }
 
-    fetchAgents()
-    const interval = setInterval(fetchAgents, 30000) // Refresh every 30s
+  useEffect(() => {
+    // Initial fetch
+    fetchGPSPositions()
+
+    // Auto-refresh every 10 seconds for real-time tracking
+    const interval = setInterval(fetchGPSPositions, 10000)
 
     return () => clearInterval(interval)
   }, [])
@@ -34,27 +41,10 @@ export function LiveMap() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Agents en temps réel</CardTitle>
+        <CardTitle>Carte Interactive des Agents</CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="bg-muted rounded-lg h-96 flex items-center justify-center mb-4 text-muted-foreground">
-          Carte interactive avec localisation Leaflet/Google Maps
-        </div>
-
-        <div className="space-y-2">
-          {agents.map((agent) => (
-            <div key={agent.id} className="p-3 bg-muted rounded flex justify-between items-center">
-              <div>
-                <p className="font-medium text-sm">{agent.name}</p>
-                <p className="text-xs text-muted-foreground">{agent.tricycle_id}</p>
-              </div>
-              <div className="text-right">
-                <Badge variant="secondary">{agent.deliveries_today} livraisons</Badge>
-                <p className="text-xs text-muted-foreground mt-1">{agent.speed || 0} km/h</p>
-              </div>
-            </div>
-          ))}
-        </div>
+      <CardContent className="p-0">
+        <LiveMapClient agents={agents} />
       </CardContent>
     </Card>
   )

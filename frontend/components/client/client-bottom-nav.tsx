@@ -27,7 +27,7 @@ export function ClientBottomNav() {
             href={item.href}
             className={cn(
               "flex flex-col items-center justify-center w-full h-full gap-1.5 text-xs font-medium transition-colors duration-200 relative",
-              isActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:text-foreground",
+              isActive ? "text-primary bg-muted" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {isActive && <div className="absolute top-0 left-0 right-0 h-1 bg-primary rounded-b" />}

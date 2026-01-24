@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
+import { useOrders } from "@/hooks/use-api"
+import { useAuth } from "@/components/auth-provider"
+import { useRouter } from "next/navigation"
 
 const products = [
   { id: 1, name: "Vitale 50L", price: 5000 },
@@ -14,14 +17,46 @@ const products = [
 ]
 
 export function OrderForm() {
+  const { user } = useAuth()
+  const { createOrder, loading } = useOrders()
+  const router = useRouter()
+
   const [items, setItems] = useState<{ [key: number]: number }>({})
   const [date, setDate] = useState("")
   const [time, setTime] = useState("")
+  const [isUrgent, setIsUrgent] = useState(false)
 
   const total = Object.entries(items).reduce((sum, [productId, qty]) => {
     const product = products.find((p) => p.id === Number.parseInt(productId))
     return sum + (product?.price || 0) * qty
   }, 0)
+
+  const handleSubmit = async () => {
+    if (!user) return
+
+    // Filter out zero quantities
+    const orderItems = Object.entries(items)
+      .filter(([_, qty]) => qty > 0)
+      .map(([id, qty]) => {
+        const p = products.find(p => p.id === Number(id))
+        return { id, name: p?.name, quantity: qty, price: p?.price }
+      })
+
+    if (orderItems.length === 0) return
+
+    try {
+      await createOrder({
+        client_id: user.id,
+        items: orderItems,
+        total_amount: total,
+        delivery_address: user.location || "Adresse par défaut",
+        delivery_date: date ? `${date}T${time || "00:00"}:00` : undefined,
+      })
+      router.push("/client/history")
+    } catch (e) {
+      console.error(e)
+    }
+  }
 
   return (
     <div className="space-y-4 pb-20">
@@ -62,7 +97,7 @@ export function OrderForm() {
             <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </div>
           <div className="flex items-center gap-2">
-            <Checkbox id="urgent" />
+            <Checkbox id="urgent" checked={isUrgent} onCheckedChange={(val) => setIsUrgent(!!val)} />
             <Label htmlFor="urgent" className="text-xs">
               Livraison express
             </Label>
@@ -91,10 +126,19 @@ export function OrderForm() {
       </Card>
 
       <div className="space-y-2">
-        <Button className="w-full" size="lg">
-          Confirmer la commande
+        <Button
+          className="w-full"
+          size="lg"
+          onClick={handleSubmit}
+          disabled={loading || total === 0}
+        >
+          {loading ? "Traitement..." : "Confirmer la commande"}
         </Button>
-        <Button variant="outline" className="w-full bg-transparent">
+        <Button
+          variant="outline"
+          className="w-full bg-transparent"
+          onClick={() => router.back()}
+        >
           Annuler
         </Button>
       </div>

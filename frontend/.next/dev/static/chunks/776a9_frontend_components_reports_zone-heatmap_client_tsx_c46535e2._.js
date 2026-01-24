@@ -1,0 +1,9 @@
+(globalThis.TURBOPACK_CHUNK_LISTS || (globalThis.TURBOPACK_CHUNK_LISTS = [])).push({
+    script: typeof document === "object" ? document.currentScript : undefined,
+    chunks: [
+  "static/chunks/5ecf1_d4ffd268._.js",
+  "static/chunks/776a9_frontend_components_reports_zone-heatmap_client_tsx_5715817d._.js",
+  "static/chunks/5ecf1_leaflet_dist_leaflet_de3e96fa.css"
+],
+    source: "dynamic"
+});

@@ -8,10 +8,23 @@ import { Label } from "@/components/ui/label"
 import { User, Phone, Mail, Key, Shield } from "lucide-react"
 import { useState } from "react"
 import { useAuth } from "@/components/auth-provider"
+import { useToast } from "@/hooks/use-toast"
 
 export default function AdminProfilePage() {
     const [isEditing, setIsEditing] = useState(false)
     const { user } = useAuth()
+    const { toast } = useToast()
+
+    const handleSave = () => {
+        // Simulation d'une sauvegarde
+        setTimeout(() => {
+            setIsEditing(false)
+            toast({
+                title: "Succès",
+                description: "Les modifications ont été enregistrées.",
+            })
+        }, 500)
+    }
 
     return (
         <DashboardLayout>
@@ -79,7 +92,7 @@ export default function AdminProfilePage() {
 
                     {isEditing && (
                         <div className="flex gap-4">
-                            <Button className="w-full sm:w-auto">Enregistrer les modifications</Button>
+                            <Button className="w-full sm:w-auto" onClick={handleSave}>Enregistrer les modifications</Button>
                             <Button variant="outline" className="w-full sm:w-auto" onClick={() => setIsEditing(false)}>
                                 Annuler
                             </Button>

@@ -1,52 +1,71 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { Clock, Zap, Plus, X, MapPin, DollarSign, Boxes } from "lucide-react"
+import { Clock, Zap, Plus, X, MapPin, DollarSign, Boxes, Loader2, Search } from "lucide-react"
+
+import { useClients, useDeliveries } from "@/hooks/use-api"
+import { useAuth } from "@/components/auth-provider"
+import { useToast } from "@/hooks/use-toast"
+import type { Delivery } from "@/lib/api-types"
 
 interface TourInProgressProps {
   onEnd: () => void
 }
 
-interface Delivery {
-  id: number
-  client: string
-  amount: number
-  time: string
-  quantity: number
-}
 
 export function TourInProgress({ onEnd }: TourInProgressProps) {
+  const { user } = useAuth()
+  const { toast } = useToast()
+  const { clients, listClients } = useClients()
+  const { deliveries, listMyDeliveries, createDelivery, loading: delLoading } = useDeliveries()
+
   const [startTime] = useState(new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))
-  const [deliveries, setDeliveries] = useState<Delivery[]>([
-    { id: 1, client: "Boutique Centrale", amount: 15500, time: "10:30", quantity: 30 },
-  ])
   const [showForm, setShowForm] = useState(false)
-  const [formData, setFormData] = useState({ client: "", amount: "", quantity: "" })
+  const [formData, setFormData] = useState({ client_id: "", client_name: "", amount: "", quantity: "" })
+  const [searchTerm, setSearchTerm] = useState("")
+
+  useEffect(() => {
+    listClients()
+    listMyDeliveries()
+  }, [listClients, listMyDeliveries])
+
+  const filteredClients = clients.filter(c =>
+    c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    c.phone.includes(searchTerm)
+  ).slice(0, 5)
 
   const totalDeliveries = deliveries.length
-  const totalAmount = deliveries.reduce((sum, d) => sum + d.amount, 0)
-  const totalQuantity = deliveries.reduce((sum, d) => sum + d.quantity, 0)
+  const totalAmount = deliveries.reduce((sum, d) => sum + (d.amount || 0), 0)
+  // Custom logic for quantity if not in schema (represented in notes)
+  const totalQuantity = (deliveries || []).reduce((sum, d) => {
+    const match = d.notes?.match(/Qté: (\d+)/)
+    return sum + (match ? Number(match[1]) : 0)
+  }, 0)
 
-  const handleAddDelivery = () => {
-    if (formData.client && formData.amount) {
-      const now = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
-      setDeliveries([
-        ...deliveries,
-        {
-          id: deliveries.length + 1,
-          client: formData.client,
-          amount: Number.parseInt(formData.amount),
-          time: now,
-          quantity: Number.parseInt(formData.quantity || "10"),
-        },
-      ])
-      setFormData({ client: "", amount: "", quantity: "" })
-      setShowForm(false)
+  const handleAddDelivery = async () => {
+    if (formData.client_id && formData.amount && user) {
+      try {
+        await createDelivery({
+          agent_id: user.id,
+          client_id: Number(formData.client_id),
+          amount: Number(formData.amount),
+          notes: `Qté: ${formData.quantity || 0}`
+        })
+        setFormData({ client_id: "", client_name: "", amount: "", quantity: "" })
+        setSearchTerm("")
+        setShowForm(false)
+        toast({
+          title: "Livraison enregistrée",
+          description: "La livraison a été transmise au serveur."
+        })
+      } catch (e) {
+        console.error(e)
+      }
     }
   }
 
@@ -106,18 +125,20 @@ export function TourInProgress({ onEnd }: TourInProgressProps) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {deliveries.length > 0 ? (
+          {delLoading && deliveries.length === 0 ? (
+            <div className="flex justify-center py-4"><Loader2 className="animate-spin" /></div>
+          ) : deliveries.length > 0 ? (
             <div className="space-y-3">
               {deliveries.map((d) => (
                 <div key={d.id} className="p-3 bg-muted rounded-lg border border-border">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <p className="text-sm font-semibold">{d.client}</p>
+                      <p className="text-sm font-semibold">{d.client_name || `ID: ${d.client_id}`}</p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        {d.time} • {d.quantity} sachets
+                        {new Date(d.created_at || '').toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
-                    <p className="text-sm font-bold text-primary">{(d.amount / 1000).toFixed(1)}K FCFA</p>
+                    <p className="text-sm font-bold text-primary">{(d.amount || 0).toLocaleString()} FCFA</p>
                   </div>
                 </div>
               ))}
@@ -135,7 +156,7 @@ export function TourInProgress({ onEnd }: TourInProgressProps) {
           Ajouter une livraison
         </Button>
       ) : (
-        <Card className="border-primary/50 bg-primary/5">
+        <Card className="border-primary bg-muted">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base">Enregistrer livraison</CardTitle>
@@ -144,7 +165,7 @@ export function TourInProgress({ onEnd }: TourInProgressProps) {
                 size="icon"
                 onClick={() => {
                   setShowForm(false)
-                  setFormData({ client: "", amount: "", quantity: "" })
+                  setFormData({ client_id: "", client_name: "", amount: "", quantity: "" })
                 }}
                 className="h-8 w-8"
               >
@@ -154,16 +175,41 @@ export function TourInProgress({ onEnd }: TourInProgressProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="client-select" className="text-xs font-semibold">
-                Client *
-              </Label>
-              <Input
-                id="client-select"
-                placeholder="Nom du client"
-                value={formData.client}
-                onChange={(e) => setFormData({ ...formData, client: e.target.value })}
-                className="text-sm"
-              />
+              <Label className="text-xs font-semibold">Rechercher Client *</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Nom ou téléphone..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9 text-sm"
+                />
+              </div>
+              {searchTerm && !formData.client_id && (
+                <div className="bg-white border rounded-md shadow-lg absolute z-50 w-[calc(100%-48px)]">
+                  {filteredClients.map(c => (
+                    <button
+                      key={c.id}
+                      className="w-full text-left px-4 py-2 hover:bg-muted text-sm border-b last:border-0"
+                      onClick={() => {
+                        setFormData({ ...formData, client_id: c.id.toString(), client_name: c.name })
+                        setSearchTerm(c.name)
+                      }}
+                    >
+                      <p className="font-bold">{c.name}</p>
+                      <p className="text-xs text-muted-foreground">{c.phone}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {formData.client_id && (
+                <div className="flex items-center justify-between p-2 bg-success/10 border border-success/20 rounded-md">
+                  <span className="text-sm font-bold text-success">Sélectionné: {formData.client_name}</span>
+                  <Button variant="ghost" size="sm" onClick={() => setFormData({ ...formData, client_id: "" })} className="h-6 w-6 p-0">
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -202,7 +248,7 @@ export function TourInProgress({ onEnd }: TourInProgressProps) {
                 variant="outline"
                 onClick={() => {
                   setShowForm(false)
-                  setFormData({ client: "", amount: "", quantity: "" })
+                  setFormData({ client_id: "", client_name: "", amount: "", quantity: "" })
                 }}
                 className="flex-1"
               >

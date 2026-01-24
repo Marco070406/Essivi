@@ -6,6 +6,9 @@
     "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/admin/profile/page": [
       "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
     ],
+    "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/agent/[id]/page": [
+      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
+    ],
     "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/agent/map/page": [
       "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
     ],
@@ -19,6 +22,9 @@
       "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
     ],
     "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/agents/page": [
+      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
+    ],
+    "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/client/[id]/page": [
       "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
     ],
     "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/client/account/page": [
@@ -45,7 +51,16 @@
     "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/deliveries/page": [
       "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
     ],
+    "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/delivery/[id]/page": [
+      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
+    ],
     "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/login/page": [
+      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
+    ],
+    "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/map/page": [
+      "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
+    ],
+    "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/order/[id]/page": [
       "static/media/83afe278b6a6bb3c-s.p.3a6ba036.woff2"
     ],
     "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/app/orders/page": [

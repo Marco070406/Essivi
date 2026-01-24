@@ -128,35 +128,10 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
-    /* Logo ESSIVI en arrière-plan avec opacité faible */
-    background-image: url("/logo-essivi.png");
-    background-position: bottom right;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
-    background-size: 400px auto;
-    background-color: var(--background);
-    opacity: 1;
-  }
-
-  /* Logo avec opacité réduite via pseudo-élément */
-  body::before {
-    content: "";
-    position: fixed;
-    bottom: 0;
-    right: 0;
-    width: 400px;
-    height: 400px;
-    background-image: url("/logo-essivi.png");
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: contain;
-    opacity: 0.08;
-    pointer-events: none;
-    z-index: -1;
   }
 }
 

@@ -3,48 +3,34 @@
 import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { MoreHorizontal } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useAuth } from "@/components/auth-provider"
 
-interface Client {
-  id: number
-  name: string
-  contact_person: string
-  phone: string
-  location: string
-  credit: string
-  orders?: number
-}
+import { useClients } from "@/hooks/use-api"
+import { Client } from "@/lib/api-types"
+import { AddClientDialog } from "@/components/clients/add-client-dialog"
 
 export function ClientsTable() {
-  const { token } = useAuth()
-  const [clients, setClients] = useState<Client[]>([])
-  const [loading, setLoading] = useState(true)
+  const { clients, listClients, updateClient, loading, error } = useClients()
+  const [editingClient, setEditingClient] = useState<any>(null)
+  const [editDialogOpen, setEditDialogOpen] = useState(false)
 
   useEffect(() => {
-    const fetchClients = async () => {
-      if (!token) return
+    listClients()
+  }, [listClients])
+
+  const handleDeactivate = async (client: any) => {
+    if (confirm(`Désactiver le client ${client.name} ?`)) {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/clients`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        if (res.ok) {
-          const data = await res.json()
-          setClients(data)
-        }
-      } catch (error) {
-        console.error("Failed to fetch clients", error)
-      } finally {
-        setLoading(false)
+        await updateClient(client.id, { status: 'inactive' })
+      } catch (err) {
+        console.error("Failed to deactivate client", err)
       }
     }
-
-    fetchClients()
-  }, [token])
+  }
 
   if (loading) {
     return <div>Chargement...</div>
@@ -60,12 +46,14 @@ export function ClientsTable() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Nom du point de vente</TableHead>
-                <TableHead>Contact</TableHead>
+                <TableHead className="w-[80px]">Code</TableHead>
+                <TableHead>Point de vente</TableHead>
+                <TableHead>Responsable</TableHead>
                 <TableHead>Téléphone</TableHead>
-                <TableHead>Localisation</TableHead>
+                <TableHead>Adresse</TableHead>
+                <TableHead>GPS</TableHead>
                 <TableHead>Crédit</TableHead>
-                <TableHead>Commandes</TableHead>
+                <TableHead>Statut</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
@@ -77,12 +65,26 @@ export function ClientsTable() {
               ) : (
                 clients.map((client) => (
                   <TableRow key={client.id}>
+                    <TableCell className="font-mono text-xs">{client.code || `CLT-${client.id.toString().padStart(3, '0')}`}</TableCell>
                     <TableCell className="font-medium">{client.name}</TableCell>
-                    <TableCell>{client.contact_person}</TableCell>
+                    <TableCell>{client.contact_person || "-"}</TableCell>
                     <TableCell>{client.phone}</TableCell>
-                    <TableCell className="text-sm">{client.location}</TableCell>
+                    <TableCell className="text-sm max-w-[200px] truncate">{client.location || "Non renseigné"}</TableCell>
+                    <TableCell>
+                      {client.latitude && client.longitude ? (
+                        <Badge variant="outline" className="text-xs">
+                          {client.latitude.toFixed(4)}, {client.longitude.toFixed(4)}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">-</span>
+                      )}
+                    </TableCell>
                     <TableCell className="font-medium">{Number(client.credit || 0).toLocaleString()} XOF</TableCell>
-                    <TableCell className="text-center">{client.orders || 0}</TableCell>
+                    <TableCell>
+                      <Badge variant={client.status === "active" || client.status === "Actif" ? "default" : "secondary"}>
+                        {client.status || "Actif"}
+                      </Badge>
+                    </TableCell>
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -91,10 +93,24 @@ export function ClientsTable() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>Voir profil</DropdownMenuItem>
-                          <DropdownMenuItem>Historique</DropdownMenuItem>
-                          <DropdownMenuItem>Gérer crédit</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">Désactiver</DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <a href={`/client/${client.id}`}>Voir profil</a>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => {
+                            setEditingClient(client)
+                            setEditDialogOpen(true)
+                          }}>
+                            Éditer
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <a href={`/client/${client.id}`}>Historique</a>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive"
+                            onClick={() => handleDeactivate(client)}
+                          >
+                            Désactiver
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -105,6 +121,15 @@ export function ClientsTable() {
           </Table>
         </div>
       </CardContent>
+
+      <AddClientDialog
+        open={editDialogOpen}
+        onOpenChange={(open) => {
+          setEditDialogOpen(open)
+          if (!open) setEditingClient(null)
+        }}
+        clientToEdit={editingClient}
+      />
     </Card>
   )
 }

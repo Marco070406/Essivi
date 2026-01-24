@@ -49,10 +49,12 @@ class GPSService:
         cur = conn.cursor(cursor_factory=RealDictCursor)
         try:
             cur.execute(
-                """SELECT g.agent_id, g.latitude, g.longitude, a.name
+                """SELECT DISTINCT ON (g.agent_id) 
+                          g.agent_id, g.latitude, g.longitude, a.name, a.role, a.status
                    FROM gps_logs g
                    JOIN agents a ON a.id = g.agent_id
-                   WHERE g.created_at >= NOW() - INTERVAL '5 minutes'"""
+                   WHERE g.created_at >= NOW() - INTERVAL '30 minutes'
+                   ORDER BY g.agent_id, g.created_at DESC"""
             )
             return cur.fetchall()
         finally:

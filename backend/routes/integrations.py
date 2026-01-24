@@ -75,9 +75,40 @@ def send_sms():
 @jwt_required()
 def get_unread():
     user_id = get_jwt_identity()
-    user_type = request.args.get('type','agent')
-    notifications = notif_service.get_unread_notifications(int(user_id.split('_')[-1] if '_' in user_id else user_id), user_type)
+    user_type = 'client' if str(user_id).startswith('client_') else 'agent'
+    uid = int(str(user_id).replace('client_', ''))
+    
+    notifications = notif_service.get_unread_notifications(uid, user_type)
     return jsonify(notifications), 200
+
+
+@notif_bp.route('/all', methods=['GET'])
+@jwt_required()
+def get_all():
+    user_id = get_jwt_identity()
+    user_type = 'client' if str(user_id).startswith('client_') else 'agent'
+    uid = int(str(user_id).replace('client_', ''))
+    
+    notifications = notif_service.get_all_notifications(uid, user_type)
+    return jsonify(notifications), 200
+
+
+@notif_bp.route('/mark-read/<int:notif_id>', methods=['POST'])
+@jwt_required()
+def mark_read(notif_id):
+    notif_service.mark_as_read(notif_id)
+    return jsonify({'status': 'success'}), 200
+
+
+@notif_bp.route('/mark-all-read', methods=['POST'])
+@jwt_required()
+def mark_all_read():
+    user_id = get_jwt_identity()
+    user_type = 'client' if str(user_id).startswith('client_') else 'agent'
+    uid = int(str(user_id).replace('client_', ''))
+    
+    notif_service.mark_all_as_read(uid, user_type)
+    return jsonify({'status': 'success'}), 200
 
 
 # ==================== DELIVERY VALIDATION ====================

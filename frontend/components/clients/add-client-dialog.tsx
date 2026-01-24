@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
   Dialog,
   DialogContent,
@@ -17,13 +17,19 @@ import { Label } from "@/components/ui/label"
 import { Plus } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/components/auth-provider"
+import { useClients } from "@/hooks/use-api"
 
-export function AddClientDialog() {
-  const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
+interface AddClientDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  clientToEdit?: any
+}
+
+export function AddClientDialog({ open, onOpenChange, clientToEdit }: AddClientDialogProps) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { toast } = useToast()
   const { token } = useAuth()
+  const { createClient, updateClient, loading } = useClients()
   const [formData, setFormData] = useState({
     businessName: "",
     contactName: "",
@@ -31,6 +37,27 @@ export function AddClientDialog() {
     location: "",
     address: "",
   })
+
+  // Load data when clientToEdit changes
+  useEffect(() => {
+    if (clientToEdit) {
+      setFormData({
+        businessName: clientToEdit.name || "",
+        contactName: clientToEdit.contact_person || "",
+        phone: clientToEdit.phone || "+228",
+        location: clientToEdit.location || "",
+        address: "", // Address might not be in the basic client object
+      })
+    } else {
+      setFormData({
+        businessName: "",
+        contactName: "",
+        phone: "+228",
+        location: "",
+        address: "",
+      })
+    }
+  }, [clientToEdit, open])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
@@ -80,32 +107,33 @@ export function AddClientDialog() {
 
     if (!validateForm()) return
 
-    setLoading(true)
+    // setLoading(true) - handled by hook
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/clients`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify({
+      if (clientToEdit) {
+        await updateClient(clientToEdit.id, {
           name: formData.businessName,
           phone: formData.phone,
           contact_person: formData.contactName,
           location: formData.location
-        }),
-      })
-
-      if (!res.ok) {
-        const error = await res.json()
-        throw new Error(error.error || "Erreur lors de l'ajout")
+        })
+        toast({
+          title: "Succès",
+          description: "Client modifié avec succès",
+        })
+      } else {
+        await createClient({
+          name: formData.businessName,
+          phone: formData.phone,
+          contact_person: formData.contactName,
+          location: formData.location,
+          credit: 0,
+          status: 'active'
+        })
+        toast({
+          title: "Succès",
+          description: `Client "${formData.businessName}" ajouté avec succès`,
+        })
       }
-
-      toast({
-        title: "Succès",
-        description: `Client "${formData.businessName}" ajouté avec succès`,
-        variant: "default",
-      })
 
       setFormData({
         businessName: "",
@@ -114,31 +142,23 @@ export function AddClientDialog() {
         location: "",
         address: "",
       })
-      setOpen(false)
-      window.location.reload()
+      onOpenChange(false)
+      // window.location.reload() // No need to reload, hook updates state
     } catch (error: any) {
       toast({
         title: "Erreur",
-        description: error.message,
+        description: error.message || "Une erreur est survenue",
         variant: "destructive",
       })
-    } finally {
-      setLoading(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="w-4 h-4 mr-2" />
-          Ajouter un client
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Ajouter un nouveau client</DialogTitle>
-          <DialogDescription>Remplissez les informations du point de distribution</DialogDescription>
+          <DialogTitle>{clientToEdit ? "Modifier le client" : "Ajouter un nouveau client"}</DialogTitle>
+          <DialogDescription>{clientToEdit ? "Modifier les informations du point de distribution" : "Remplissez les informations du point de distribution"}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -204,11 +224,11 @@ export function AddClientDialog() {
           </div>
 
           <div className="flex justify-end gap-2 pt-4">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
               Annuler
             </Button>
             <Button type="submit" disabled={loading}>
-              {loading ? "Ajout en cours..." : "Ajouter le client"}
+              {loading ? "Traitement..." : (clientToEdit ? "Modifier" : "Ajouter le client")}
             </Button>
           </div>
         </form>

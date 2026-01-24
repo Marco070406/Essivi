@@ -73,7 +73,7 @@ export function ClientDashboard() {
 
           {/* Stats du compte */}
           <div className="grid grid-cols-2 gap-3 pt-2">
-            <div className="p-3 bg-primary/10 rounded-lg border border-primary/20">
+            <div className="p-3 bg-muted rounded-lg border border-primary">
               <Zap className="w-4 h-4 text-primary mb-1" />
               <p className="text-xs text-muted-foreground">Commandes ce mois</p>
               <p className="text-xl font-bold text-primary">{clientData.monthOrders}</p>

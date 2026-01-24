@@ -2,24 +2,26 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { TrendingUp, MapPin, AlertCircle } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 
-export function TourDashboard() {
-  const agentData = {
-    name: "Mamadou Sow",
-    id: "AG-001",
-    tricycle: "TRC-001",
-    deliveriesTotal: 12,
-    amountCollected: 145500,
-    status: "En attente",
-  }
+import { useEffect } from "react"
+import { useAuth } from "@/components/auth-provider"
+import { useOrders, useDeliveries } from "@/hooks/use-api"
+import { Loader2 } from "lucide-react"
 
-  const recentDeliveries = [
-    { client: "Boutique Centrale", amount: 15500, time: "10:30", status: "Livré" },
-    { client: "Kiosque Marché", amount: 22000, time: "11:15", status: "Livré" },
-    { client: "Dépanneur Rue 15", amount: 18000, time: "14:45", status: "En attente" },
-  ]
+export function TourDashboard() {
+  const { user } = useAuth()
+  const { orders, listMyOrders, updateOrderStatus, loading: ordersLoading } = useOrders()
+  const { deliveries, listMyDeliveries, loading: delLoading } = useDeliveries()
+
+  useEffect(() => {
+    listMyOrders()
+    listMyDeliveries()
+  }, [listMyOrders, listMyDeliveries])
+
+  const totalAmountCollected = deliveries.reduce((sum, d) => sum + (d.amount || 0), 0)
 
   return (
     <div className="p-4 space-y-6 max-w-2xl mx-auto">
@@ -27,34 +29,35 @@ export function TourDashboard() {
       <div className="space-y-2">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-foreground">Bienvenue, {agentData.name}</h1>
+            <h1 className="text-2xl md:text-3xl font-bold text-foreground">
+              {user?.role === 'agent' ? 'Salut' : 'Bienvenue'}, {user?.name}
+            </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              ID Agent: <span className="font-mono font-semibold">{agentData.id}</span>
+              ID Agent: <span className="font-mono font-semibold">{user?.id}</span>
             </p>
           </div>
           <div className="text-right">
             <Badge variant="outline" className="text-xs">
-              {agentData.tricycle}
+              {(user as any)?.tricycle_id || "TRC-OFFLINE"}
             </Badge>
           </div>
         </div>
       </div>
 
-      {/* Alerte d'information */}
       <Alert className="bg-secondary/10 border-secondary">
         <AlertCircle className="h-4 w-4 text-secondary" />
         <AlertDescription className="text-secondary-foreground">
-          Assurez-vous d'avoir activé la localisation GPS pour un suivi précis.
+          Vous avez <span className="font-bold">{orders.length}</span> commande(s) assignée(s) aujourd'hui.
         </AlertDescription>
       </Alert>
 
-      {/* Statistiques du jour - Grille responsive */}
+      {/* Statistiques du jour */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
           <CardContent className="pt-4">
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">Livraisons</p>
-              <p className="text-2xl font-bold text-primary">{agentData.deliveriesTotal}</p>
+              <p className="text-2xl font-bold text-primary">{deliveries.length}</p>
             </div>
           </CardContent>
         </Card>
@@ -63,7 +66,7 @@ export function TourDashboard() {
           <CardContent className="pt-4">
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">Collecté</p>
-              <p className="text-2xl font-bold text-secondary">{(agentData.amountCollected / 1000).toFixed(0)}K</p>
+              <p className="text-2xl font-bold text-secondary">{(totalAmountCollected / 1000).toFixed(0)}K</p>
             </div>
           </CardContent>
         </Card>
@@ -71,41 +74,78 @@ export function TourDashboard() {
         <Card className="bg-gradient-to-br from-accent/5 to-accent/10 border-accent/20 col-span-2 md:col-span-1">
           <CardContent className="pt-4">
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Distance</p>
-              <p className="text-2xl font-bold text-accent">3.2 km</p>
+              <TrendingUp className="w-4 h-4 text-accent" />
+              <p className="text-xs font-medium text-muted-foreground">Objectif</p>
+              <p className="text-2xl font-bold text-accent">85%</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Dernières livraisons */}
+      {/* Commandes assignées */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-primary" />
-            Dernières livraisons
+          <CardTitle className="text-base flex items-center gap-2 text-secondary">
+            <MapPin className="w-5 h-5" />
+            Commandes à livrer
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
-            {recentDeliveries.slice(0, 3).map((delivery, idx) => (
-              <div key={idx} className="flex items-start gap-3 pb-3 last:pb-0 border-b last:border-b-0">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <MapPin className="w-4 h-4 text-primary" />
+          {ordersLoading ? (
+            <div className="flex justify-center py-4"><Loader2 className="animate-spin text-secondary" /></div>
+          ) : orders.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4 italic">Aucune commande assignée</p>
+          ) : (
+            <div className="space-y-4">
+              {orders.map((order) => (
+                <div key={order.id} className="p-4 bg-muted rounded-xl border border-border space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] font-black uppercase text-primary">CMD-{order.id}</p>
+                      <p className="text-base font-bold">{(order as any).client_name}</p>
+                    </div>
+                    <Badge className={
+                      order.status === 'assigned'
+                        ? "bg-secondary/20 text-secondary border-none"
+                        : "bg-success/20 text-success border-none"
+                    }>
+                      {order.status === 'assigned' ? 'À RÉCUPÉRER' : 'EN TRANSIT'}
+                    </Badge>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <MapPin className="w-3 h-3" />
+                    <span>{(order as any).client_location || 'Adresse non spécifiée'}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-border/50">
+                    <p className="text-sm font-black">{(order.total_amount || 0).toLocaleString()} FCFA</p>
+
+                    <div className="flex gap-2">
+                      {order.status === 'assigned' ? (
+                        <Button
+                          size="sm"
+                          className="h-8 bg-secondary hover:bg-secondary/90"
+                          onClick={() => updateOrderStatus(order.id, 'in_transit')}
+                        >
+                          Commencer
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="h-8 bg-green-600 hover:bg-green-700 text-white border-0"
+                          onClick={() => updateOrderStatus(order.id, 'delivered')}
+                        >
+                          Terminer
+                        </Button>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{delivery.client}</p>
-                  <p className="text-xs text-muted-foreground">{delivery.time}</p>
-                </div>
-                <div className="text-right flex-shrink-0">
-                  <Badge variant="secondary" className="text-xs">
-                    {delivery.status}
-                  </Badge>
-                  <p className="text-sm font-bold text-primary mt-1">{(delivery.amount / 1000).toFixed(0)}K FCFA</p>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

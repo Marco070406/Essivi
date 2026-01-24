@@ -11,7 +11,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen bg-background relative">
-      <div className="absolute bottom-0 right-0 w-96 h-96 opacity-5 pointer-events-none z-0 overflow-hidden">
+      <div className="absolute bottom-0 right-0 w-96 h-96 opacity-10 pointer-events-none z-0 overflow-hidden">
         <img src="/logo-essivi.png" alt="" className="w-full h-full object-contain" />
       </div>
 

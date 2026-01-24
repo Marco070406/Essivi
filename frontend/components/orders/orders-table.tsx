@@ -10,45 +10,35 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useAuth } from "@/components/auth-provider"
 import { format } from "date-fns"
 
-interface Order {
-  id: number
-  client_name: string
-  items: any
-  total_amount: number
-  delivery_date: string
-  status: string
-  created_at: string
-}
+import { Order } from "@/lib/api-types"
+
+import { AssignAgentDialog } from "@/components/orders/assign-agent-dialog"
+import { useOrders } from "@/hooks/use-api"
 
 export function OrdersTable() {
-  const { token } = useAuth()
-  const [orders, setOrders] = useState<Order[]>([])
-  const [loading, setLoading] = useState(true)
+  const { orders, listOrders, updateOrderStatus, loading, error } = useOrders()
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false)
+  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null)
 
   useEffect(() => {
-    const fetchOrders = async () => {
-      if (!token) return
-      try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/orders`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        if (res.ok) {
-          const data = await res.json()
-          setOrders(data)
-        }
-      } catch (error) {
-        console.error("Failed to fetch orders", error)
-      } finally {
-        setLoading(false)
-      }
+    listOrders()
+  }, [listOrders])
+
+  const handleUpdateStatus = async (orderId: number, status: string) => {
+    try {
+      await updateOrderStatus(orderId, status)
+      await listOrders() // Refresh the list
+    } catch (e) {
+      console.error("Failed to update status", e)
     }
+  }
 
-    fetchOrders()
-  }, [token])
+  const openAssignDialog = (orderId: number) => {
+    setSelectedOrderId(orderId)
+    setAssignDialogOpen(true)
+  }
 
-  const formatDate = (dateStr: string) => {
+  const formatDate = (dateStr: string | undefined) => {
     if (!dateStr) return "-"
     try {
       return format(new Date(dateStr), "dd MMM yyyy")
@@ -57,81 +47,136 @@ export function OrdersTable() {
     }
   }
 
-  if (loading) {
+  if (loading && orders.length === 0) {
     return <div>Chargement...</div>
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Commandes en cours</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ID Commande</TableHead>
-                <TableHead>Client</TableHead>
-                <TableHead>Articles</TableHead>
-                <TableHead>Date commande</TableHead>
-                <TableHead>Date livraison</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {orders.length === 0 ? (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>Commandes en cours</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center">Aucune commande trouvée</TableCell>
+                  <TableHead>ID</TableHead>
+                  <TableHead>Client</TableHead>
+                  <TableHead>Articles</TableHead>
+                  <TableHead>Agent</TableHead>
+                  <TableHead>Livraison</TableHead>
+                  <TableHead>Statut</TableHead>
+                  <TableHead></TableHead>
                 </TableRow>
-              ) : (
-                orders.map((order) => (
-                  <TableRow key={order.id}>
-                    <TableCell className="font-mono text-sm font-semibold">CMD-{order.id}</TableCell>
-                    <TableCell>{order.client_name}</TableCell>
-                    <TableCell className="text-sm">
-                      {typeof order.items === 'string' ? order.items : JSON.stringify(order.items)}
-                    </TableCell>
-                    <TableCell>{formatDate(order.created_at)}</TableCell>
-                    <TableCell>{formatDate(order.delivery_date)}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          order.status === "Livrée"
-                            ? "default"
-                            : order.status === "En cours"
-                              ? "secondary"
-                              : order.status === "Acceptée"
-                                ? "outline"
-                                : "default"
-                        }
-                      >
-                        {order.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>Voir détails</DropdownMenuItem>
-                          <DropdownMenuItem>Assigner agent</DropdownMenuItem>
-                          <DropdownMenuItem>Modifier</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">Annuler</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+              </TableHeader>
+              <TableBody>
+                {orders.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center">Aucune commande trouvée</TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
+                ) : (
+                  orders.map((order) => (
+                    <TableRow key={order.id}>
+                      <TableCell className="font-mono text-sm font-semibold">CMD-{order.id}</TableCell>
+                      <TableCell className="font-medium">{order.client_name}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground w-[200px] truncate">
+                        {typeof order.items === 'string' ? order.items : Array.isArray(order.items) ? order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ') : JSON.stringify(order.items)}
+                      </TableCell>
+                      <TableCell>
+                        {order.agent_id ? (
+                          <span className="flex items-center gap-1 text-sm">
+                            <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                            Agent #{order.agent_id}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground text-sm italic">Non assigné</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col text-xs">
+                          <span>{formatDate(order.delivery_date)}</span>
+                          {order.eta && <span className="text-blue-600 font-medium">ETA: {order.eta}</span>}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            order.status === "delivered" || order.status === "Livrée"
+                              ? "default"
+                              : order.status === "pending" || order.status === "En attente"
+                                ? "secondary"
+                                : order.status === "assigned" || order.status === "Assignée"
+                                  ? "outline"
+                                  : order.status === "cancelled" || order.status === "Annulée"
+                                    ? "destructive"
+                                    : "default"
+                          }
+                        >
+                          {order.status === "pending" ? "En attente" :
+                            order.status === "assigned" ? "Assignée" :
+                              order.status === "in_transit" ? "En chemin" :
+                                order.status === "delivered" ? "Livrée" :
+                                  order.status === "cancelled" ? "Annulée" : order.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                              <a href={`/order/${order.id}`}>Voir détails</a>
+                            </DropdownMenuItem>
+
+                            {order.status === 'pending' && (
+                              <DropdownMenuItem onClick={() => openAssignDialog(order.id)}>
+                                Assigner agent
+                              </DropdownMenuItem>
+                            )}
+
+                            {order.status === 'assigned' && (
+                              <DropdownMenuItem onClick={() => handleUpdateStatus(order.id, 'in_transit')}>
+                                Marquer en chemin
+                              </DropdownMenuItem>
+                            )}
+
+                            {order.status === 'in_transit' && (
+                              <DropdownMenuItem onClick={() => handleUpdateStatus(order.id, 'delivered')}>
+                                Marquer livrée
+                              </DropdownMenuItem>
+                            )}
+
+                            {order.status !== "delivered" && order.status !== "cancelled" && (
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => handleUpdateStatus(order.id, 'cancelled')}
+                              >
+                                Annuler
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <AssignAgentDialog
+        open={assignDialogOpen}
+        onOpenChange={setAssignDialogOpen}
+        orderId={selectedOrderId}
+        onAssignSuccess={listOrders}
+      />
+    </>
   )
 }

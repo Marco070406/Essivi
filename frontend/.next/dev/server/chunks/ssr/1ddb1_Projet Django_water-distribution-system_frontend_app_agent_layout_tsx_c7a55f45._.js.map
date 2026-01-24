@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/USER/OneDrive/Bureau/Projet%20Django/water-distribution-system/frontend/app/agent/layout.tsx"],"sourcesContent":["import type React from \"react\"\nimport type { Metadata } from \"next\"\nimport { Analytics } from \"@vercel/analytics/next\"\nimport \"../globals.css\"\n\nexport const metadata: Metadata = {\n  title: \"ESSIVI Agent - Gestion Tournées\",\n  description: \"Application mobile pour agents commerciaux ESSIVI\",\n  viewport: {\n    width: \"device-width\",\n    initialScale: 1,\n    maximumScale: 1,\n    userScalable: false,\n  },\n}\n\nexport default function AgentLayout({\n  children,\n}: Readonly<{\n  children: React.ReactNode\n}>) {\n  return (\n    <html lang=\"fr\">\n      <body className=\"font-sans antialiased\">\n        {children}\n        <Analytics />\n      </body>\n    </html>\n  )\n}\n"],"names":[],"mappings":";;;;;;;AAEA;;;;AAGO,MAAM,WAAqB;IAChC,OAAO;IACP,aAAa;IACb,UAAU;QACR,OAAO;QACP,cAAc;QACd,cAAc;QACd,cAAc;IAChB;AACF;AAEe,SAAS,YAAY,EAClC,QAAQ,EAGR;IACA,qBACE,qUAAC;QAAK,MAAK;kBACT,cAAA,qUAAC;YAAK,WAAU;;gBACb;8BACD,qUAAC,mQAAS;;;;;;;;;;;;;;;;AAIlB"}}]
+}

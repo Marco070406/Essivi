@@ -6,8 +6,9 @@ import { DashboardLayout } from "@/components/dashboard/dashboard-layout"
 import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { StatsGrid } from "@/components/dashboard/stats-grid"
 import { RecentDeliveries } from "@/components/dashboard/recent-deliveries"
-import { DeliveryMap } from "@/components/dashboard/delivery-map"
+import { LiveMap } from "@/components/dashboard/live-map"
 import { PerformanceChart } from "@/components/dashboard/performance-chart"
+import { KPISection } from "@/components/dashboard/kpi-section"
 
 export default function Home() {
   return (
@@ -22,9 +23,11 @@ export default function Home() {
               <PerformanceChart />
             </div>
             <div>
-              <DeliveryMap />
+              <LiveMap />
             </div>
           </div>
+
+          <KPISection />
 
           <RecentDeliveries />
         </div>

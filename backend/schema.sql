@@ -140,3 +140,11 @@ CREATE INDEX IF NOT EXISTS idx_gps_logs_created_at ON gps_logs(created_at);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, user_type);
 CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read);
 CREATE INDEX IF NOT EXISTS idx_device_tokens_user ON device_tokens(user_id, user_type);
+
+-- ===================== SETTINGS =====================
+CREATE TABLE IF NOT EXISTS system_settings (
+    key VARCHAR(50) PRIMARY KEY,
+    value JSONB NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+

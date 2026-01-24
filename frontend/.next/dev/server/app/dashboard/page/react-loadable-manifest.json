@@ -1,0 +1,11 @@
+{
+  "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/components/dashboard/live-map.client.tsx [app-client] (ecmascript, next/dynamic entry)": {
+    "id": "[project]/OneDrive/Bureau/Projet Django/water-distribution-system/frontend/components/dashboard/live-map.client.tsx [app-client] (ecmascript, next/dynamic entry)",
+    "files": [
+      "static/chunks/5ecf1_69f5499a._.js",
+      "static/chunks/f4ba7_r-distribution-system_frontend_components_dashboard_live-map_client_tsx_8a346beb._.js",
+      "static/chunks/5ecf1_leaflet_dist_leaflet_de3e96fa.css",
+      "static/chunks/f4ba7_r-distribution-system_frontend_components_dashboard_live-map_client_tsx_96b52579._.js"
+    ]
+  }
+}

@@ -123,7 +123,20 @@ export function useAgents() {
     []
   )
 
-  return { agents, listAgents, createAgent, loading, error }
+  const updateAgent = useCallback(
+    async (id: number, data: any) => {
+      try {
+        const agent = await apiClient.updateAgent(id, data)
+        setAgents((prev) => prev.map((a) => (a.id === id ? agent : a)))
+        return agent
+      } catch (err) {
+        throw err
+      }
+    },
+    []
+  )
+
+  return { agents, listAgents, createAgent, updateAgent, loading, error }
 }
 
 // ==================== useClients ====================
@@ -162,7 +175,22 @@ export function useClients() {
     []
   )
 
-  return { clients, listClients, createClient, loading, error }
+
+
+  const updateClient = useCallback(
+    async (id: number, data: any) => {
+      try {
+        const client = await apiClient.updateClient(id, data)
+        setClients((prev) => prev.map((c) => (c.id === id ? client : c)))
+        return client
+      } catch (err) {
+        throw err
+      }
+    },
+    []
+  )
+
+  return { clients, listClients, createClient, updateClient, loading, error }
 }
 
 // ==================== useOrders ====================
@@ -178,6 +206,22 @@ export function useOrders() {
     setError(null)
     try {
       const data = await apiClient.listOrders()
+      setOrders(data)
+      return data
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Erreur'
+      setError(message)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const listMyOrders = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await apiClient.listMyOrders()
       setOrders(data)
       return data
     } catch (err) {
@@ -213,9 +257,9 @@ export function useOrders() {
   )
 
   const updateOrderStatus = useCallback(
-    async (orderId: number, status: string) => {
+    async (orderId: number, status: string, extraData: Record<string, any> = {}) => {
       try {
-        const order = await apiClient.updateOrderStatus(orderId, status)
+        const order = await apiClient.updateOrderStatus(orderId, status, extraData)
         setOrders((prev) =>
           prev.map((o) => (o.id === orderId ? order : o))
         )
@@ -227,7 +271,7 @@ export function useOrders() {
     []
   )
 
-  return { orders, listOrders, createOrder, updateOrderStatus, loading, error }
+  return { orders, listOrders, listMyOrders, createOrder, updateOrderStatus, loading, error }
 }
 
 // ==================== useDeliveries ====================
@@ -243,6 +287,22 @@ export function useDeliveries() {
     setError(null)
     try {
       const data = await apiClient.listDeliveries()
+      setDeliveries(data)
+      return data
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Erreur'
+      setError(message)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const listMyDeliveries = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await apiClient.listMyDeliveries()
       setDeliveries(data)
       return data
     } catch (err) {
@@ -282,7 +342,20 @@ export function useDeliveries() {
     []
   )
 
-  return { deliveries, listDeliveries, createDelivery, updateDeliveryStatus, loading, error }
+  const updateDelivery = useCallback(
+    async (id: number, data: any) => {
+      try {
+        const delivery = await apiClient.updateDelivery(id, data)
+        setDeliveries((prev) => prev.map((d) => (d.id === id ? delivery : d)))
+        return delivery
+      } catch (err) {
+        throw err
+      }
+    },
+    []
+  )
+
+  return { deliveries, listDeliveries, listMyDeliveries, createDelivery, updateDeliveryStatus, updateDelivery, loading, error }
 }
 
 // ==================== useGPS ====================
@@ -349,7 +422,24 @@ export function useGPS() {
     []
   )
 
-  return { saveLocation, validateLocation, getRoute, loading, error }
+  const listActiveAgents = useCallback(
+    async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        return await apiClient.getActiveAgentsMap()
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Erreur'
+        setError(message)
+        throw err
+      } finally {
+        setLoading(false)
+      }
+    },
+    []
+  )
+
+  return { saveLocation, validateLocation, getRoute, listActiveAgents, loading, error }
 }
 
 // ==================== useSMS ====================
@@ -399,11 +489,31 @@ export function useNotifications() {
   const [error, setError] = useState<string | null>(null)
 
   const getUnread = useCallback(
-    async (userType: 'agent' | 'client' = 'agent') => {
+    async () => {
       setLoading(true)
       setError(null)
       try {
-        const data = await apiClient.getUnreadNotifications(userType)
+        const data = await apiClient.getUnreadNotifications()
+        setNotifications(data)
+        return data
+      } catch (err) {
+        // Silently fail for notifications - don't spam console
+        // Backend might be restarting or notifications service unavailable
+        setNotifications([])
+        return []
+      } finally {
+        setLoading(false)
+      }
+    },
+    []
+  )
+
+  const getAll = useCallback(
+    async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const data = await apiClient.getAllNotifications()
         setNotifications(data)
         return data
       } catch (err) {
@@ -420,11 +530,10 @@ export function useNotifications() {
   const markAsRead = useCallback(
     async (notificationId: number) => {
       try {
-        const notification = await apiClient.markNotificationAsRead(notificationId)
+        await apiClient.markNotificationAsRead(notificationId)
         setNotifications((prev) =>
-          prev.map((n) => (n.id === notificationId ? notification : n))
+          prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
         )
-        return notification
       } catch (err) {
         throw err
       }
@@ -432,5 +541,17 @@ export function useNotifications() {
     []
   )
 
-  return { notifications, getUnread, markAsRead, loading, error }
+  const markAllRead = useCallback(
+    async () => {
+      try {
+        await apiClient.markAllNotificationsAsRead()
+        setNotifications([])
+      } catch (err) {
+        throw err
+      }
+    },
+    []
+  )
+
+  return { notifications, getUnread, getAll, markAsRead, markAllRead, loading, error }
 }

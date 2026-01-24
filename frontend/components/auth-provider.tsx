@@ -1,25 +1,21 @@
 "use client"
 
-import type React from "react"
-import { createContext, useContext, useState, useEffect } from "react"
+import React, { createContext, useContext, useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { apiClient } from "@/lib/api-client"
-import type { Agent, Client } from "@/lib/api-types"
-
-interface User extends Partial<Agent>, Partial<Client> {
-  id: number
-  name: string
-  email?: string
-  phone?: string
-  role?: string
-}
+import type { User } from "@/lib/api-types"
+import { useToast } from "@/hooks/use-toast"
 
 interface AuthContextType {
   user: User | null
   token: string | null
-  login: (token: string, user: User) => void
+  login: (token: string, user: User, rememberMe?: boolean) => void
   logout: () => void
   isLoading: boolean
+  isAdmin: boolean
+  isSuperAdmin: boolean
+  isManager: boolean
+  isSupervisor: boolean
   isAgent: boolean
   isClient: boolean
   updateUser: (user: User) => void
@@ -31,12 +27,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [token, setToken] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const isLoggingOut = useRef(false)
   const router = useRouter()
 
+  // --- Session Management & Inactivity ---
+  const IDLE_TIMEOUT = 30 * 60 * 1000 // 30 minutes
+
+  const { toast } = useToast()
+
+  // --- Backend Connectivity Check ---
+  const checkHealth = async () => {
+    try {
+      const data = await apiClient.health() as any
+      if (data.status !== 'ok') {
+        throw new Error(data.message || 'Le service est instable')
+      }
+      console.log("Backend connection healthy:", data)
+    } catch (error: any) {
+      console.warn("Backend connectivity check failed:", error.message)
+      toast({
+        variant: "destructive",
+        title: "Erreur de connexion",
+        description: "Impossible de contacter le serveur. Vérifiez que le backend est lancé.",
+      })
+    }
+  }
+
   useEffect(() => {
-    // Check for saved token on mount
-    const savedToken = localStorage.getItem("token")
-    const savedUser = localStorage.getItem("user")
+    // 1. Initial health check
+    checkHealth()
+
+    // 2. Load session from storage
+    const savedToken = localStorage.getItem("token") || sessionStorage.getItem("token")
+    const savedUser = localStorage.getItem("user") || sessionStorage.getItem("user")
 
     if (savedToken && savedUser) {
       setToken(savedToken)
@@ -45,43 +68,107 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const parsedUser = JSON.parse(savedUser)
         setUser(parsedUser)
       } catch (e) {
-        console.error("Failed to parse user data", e)
-        localStorage.removeItem("token")
-        localStorage.removeItem("user")
-        apiClient.setToken(null)
+        logout()
       }
     }
     setIsLoading(false)
   }, [])
 
-  const login = (newToken: string, newUser: User) => {
+  // --- API Callback ---
+  useEffect(() => {
+    apiClient.onUnauthorized = () => {
+      console.warn("Unauthorized API call, logging out...")
+      logout()
+    }
+  }, [])
+
+  // 2. Inactivity Listener
+  useEffect(() => {
+    if (!token) return
+
+    let idleTimer: NodeJS.Timeout
+
+    const resetTimer = () => {
+      clearTimeout(idleTimer)
+      idleTimer = setTimeout(() => {
+        console.log("Session expired due to inactivity")
+        logout()
+      }, IDLE_TIMEOUT)
+    }
+
+    const events = ["mousedown", "keydown", "scroll", "touchstart"]
+    events.forEach((event) => document.addEventListener(event, resetTimer))
+    resetTimer()
+
+    return () => {
+      events.forEach((event) => document.removeEventListener(event, resetTimer))
+      clearTimeout(idleTimer)
+    }
+  }, [token])
+
+  const login = (newToken: string, newUser: User, rememberMe = false) => {
+    const storage = rememberMe ? localStorage : sessionStorage
+
     setToken(newToken)
     setUser(newUser)
     apiClient.setToken(newToken)
-    localStorage.setItem("token", newToken)
-    localStorage.setItem("user", JSON.stringify(newUser))
-    
+
+    storage.setItem("token", newToken)
+    storage.setItem("user", JSON.stringify(newUser))
+
     // Redirect based on user type
-    const isAgent = !newUser.email || newUser.role === "agent"
-    router.push(isAgent ? "/agent" : "/client")
+    const role = newUser.role?.toLowerCase()
+    if (role === "admin") router.push("/dashboard")
+    else if (role === "agent") router.push("/agent")
+    else router.push("/client")
   }
 
-  const logout = () => {
+  const logout = async () => {
+    if (isLoggingOut.current) return
+    isLoggingOut.current = true
+
+    console.log("[Auth] Clearing session state...")
+
+    // 1. Clear local state IMMEDIATELY (sync)
     setToken(null)
     setUser(null)
     apiClient.setToken(null)
-    localStorage.removeItem("token")
-    localStorage.removeItem("user")
+
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("token")
+      localStorage.removeItem("user")
+      sessionStorage.removeItem("token")
+      sessionStorage.removeItem("user")
+    }
+
+    // 2. Redirect IMMEDIATELY
     router.push("/login")
+
+    // 3. Attempt backend logout (async, background)
+    if (token) {
+      try {
+        await apiClient.logout()
+      } catch (e) {
+        console.warn("Backend logout notification failed (token likely invalid already)")
+      }
+    }
+
+    isLoggingOut.current = false
   }
 
   const updateUser = (newUser: User) => {
     setUser(newUser)
-    localStorage.setItem("user", JSON.stringify(newUser))
+    const storage = localStorage.getItem("token") ? localStorage : sessionStorage
+    storage.setItem("user", JSON.stringify(newUser))
   }
 
-  const isAgent = user ? (user.role === "agent" || !!user.email) : false
-  const isClient = user ? !isAgent : false
+  const role = user?.role?.toLowerCase()
+  const isAdmin = role === "admin" || role === "super admin"
+  const isSuperAdmin = role === "super admin"
+  const isManager = role === "gestionnaire" || role === "manager"
+  const isSupervisor = role === "superviseur" || role === "supervisor"
+  const isAgent = role === "agent"
+  const isClient = !!user && !role
 
   return (
     <AuthContext.Provider
@@ -91,8 +178,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         logout,
         isLoading,
-        isAgent,
-        isClient,
+        isAdmin: !!isAdmin,
+        isSuperAdmin: !!isSuperAdmin,
+        isManager: !!isManager,
+        isSupervisor: !!isSupervisor,
+        isAgent: !!isAgent,
+        isClient: !!isClient,
         updateUser,
       }}
     >

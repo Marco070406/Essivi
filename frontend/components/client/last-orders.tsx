@@ -5,12 +5,40 @@ import { Badge } from "@/components/ui/badge"
 import { History, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
+import { useEffect } from "react"
+import { useOrders } from "@/hooks/use-api"
+import { Loader2 } from "lucide-react"
+
 export function LastOrders() {
-  const orders = [
-    { id: "CMD-044", date: "08 Dec 2025", items: "50 Vitale", total: 250000, status: "Livrée" },
-    { id: "CMD-043", date: "07 Dec 2025", items: "30 Voltic + 20 boissons", total: 180000, status: "Livrée" },
-    { id: "CMD-042", date: "06 Dec 2025", items: "100 Vitale", total: 500000, status: "Livrée" },
-  ]
+  const { orders, listMyOrders, loading } = useOrders()
+
+  useEffect(() => {
+    listMyOrders()
+  }, [listMyOrders])
+
+  if (loading && orders.length === 0) {
+    return (
+      <Card>
+        <CardContent className="flex justify-center items-center py-10">
+          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // Slice to last 5
+  const displayOrders = orders.slice(0, 5)
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'pending': return 'En attente'
+      case 'assigned': return 'Assignée'
+      case 'in_transit': return 'En cours'
+      case 'delivered': return 'Livrée'
+      case 'cancelled': return 'Annulée'
+      default: return status
+    }
+  }
 
   return (
     <Card>
@@ -21,32 +49,43 @@ export function LastOrders() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {orders.map((order) => (
-          <div
-            key={order.id}
-            className="p-3 bg-muted rounded-lg border border-border hover:border-primary/30 transition-colors"
-          >
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="flex-1">
-                <p className="text-sm font-mono font-semibold text-primary">{order.id}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{order.date}</p>
+        {displayOrders.length === 0 ? (
+          <p className="text-center py-4 text-xs text-muted-foreground">Aucune commande récente</p>
+        ) : (
+          displayOrders.map((order) => (
+            <div
+              key={order.id}
+              className="p-3 bg-muted rounded-lg border border-border hover:border-primary/30 transition-colors"
+            >
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="flex-1">
+                  <p className="text-sm font-mono font-semibold text-primary">CMD-{order.id}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {new Date(order.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+                <Badge variant={order.status === 'delivered' ? "secondary" : "default"} className="text-xs flex-shrink-0">
+                  {getStatusLabel(order.status)}
+                </Badge>
               </div>
-              <Badge variant="secondary" className="text-xs flex-shrink-0">
-                {order.status}
-              </Badge>
-            </div>
 
-            <p className="text-xs text-muted-foreground mb-2">{order.items}</p>
+              <div className="text-xs text-muted-foreground mb-2 line-clamp-1">
+                {typeof order.items === 'string'
+                  ? order.items
+                  : (order.items as any).map?.((i: any) => `${i.quantity}x ${i.name}`).join(', ')
+                }
+              </div>
 
-            <div className="flex items-center justify-between pt-2 border-t">
-              <span className="text-sm font-bold text-foreground">{(order.total / 1000).toFixed(0)}K FCFA</span>
-              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-                <Download className="w-3 h-3 mr-1" />
-                Facture
-              </Button>
+              <div className="flex items-center justify-between pt-2 border-t">
+                <span className="text-sm font-bold text-foreground">{order.total_amount.toLocaleString()} FCFA</span>
+                <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+                  <Download className="w-3 h-3 mr-1" />
+                  Facture
+                </Button>
+              </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </CardContent>
     </Card>
   )

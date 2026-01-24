@@ -17,7 +17,12 @@ export interface AuthResponse {
   access_token: string
   agent?: Agent
   client?: Client
+  two_factor_required?: boolean
+  user_id?: number
+  user_type?: string
 }
+
+export type User = Agent | Client
 
 // ==================== User Models ====================
 export interface Agent {
@@ -29,6 +34,7 @@ export interface Agent {
   tricycle_id?: string | null
   status: string
   photo_url?: string | null
+  hire_date?: string
   created_at: string
   updated_at: string
 }
@@ -44,6 +50,8 @@ export interface Client {
   longitude?: number
   credit: number
   status: string
+  role?: string
+  orders?: number
   created_at: string
   updated_at: string
 }
@@ -57,6 +65,7 @@ export interface Order {
   items: string[] | Record<string, any>
   total_amount: number
   delivery_date?: string
+  eta?: string // Estimated Time of Arrival
   delivery_address?: string
   status: string // pending, assigned, in_transit, delivered, cancelled
   notes?: string
@@ -88,6 +97,8 @@ export interface Delivery {
   signature_url?: string | null
   notes?: string
   status: string // pending, in_transit, completed, failed
+  duration?: number // in minutes
+  is_suspicious?: boolean
   created_at: string
   updated_at: string
 }
